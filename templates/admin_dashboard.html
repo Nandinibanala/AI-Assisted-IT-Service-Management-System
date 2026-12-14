@@ -1,0 +1,618 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | IT Service Management</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #26334d;
+        }
+
+        .sidebar {
+            width: 240px;
+            height: 100vh;
+            position: fixed;
+            background: #202d50;
+            color: white;
+            padding: 25px 18px;
+        }
+
+        .sidebar h2 {
+            font-size: 20px;
+            margin-bottom: 35px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: #dce3f5;
+            text-decoration: none;
+            padding: 14px;
+            margin-bottom: 8px;
+            border-radius: 7px;
+        }
+
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #3c50a5;
+            color: white;
+        }
+
+        .main {
+            margin-left: 240px;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .topbar h1 {
+            font-size: 26px;
+        }
+
+        .admin-label {
+            background: white;
+            padding: 12px 18px;
+            border-radius: 8px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .card p {
+            color: #777;
+            margin-bottom: 15px;
+        }
+
+        .card h2 {
+            font-size: 30px;
+            color: #3448c5;
+        }
+
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1050px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f4f6fb;
+            color: #3448c5;
+        }
+
+        select {
+            padding: 7px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: 125px;
+        }
+
+        button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 5px;
+            background: #3448c5;
+            color: white;
+            cursor: pointer;
+            margin: 2px;
+        }
+
+        button:hover {
+            background: #25369e;
+        }
+
+        .history-btn {
+            background: #596579;
+        }
+
+        .message {
+            margin: 12px 0;
+            font-size: 14px;
+        }
+
+        .empty {
+            padding: 25px;
+            text-align: center;
+            color: #777;
+        }
+
+        .error {
+            color: #d32f2f;
+        }
+
+        .history-box {
+            margin-top: 8px;
+            padding: 12px;
+            background: #f4f6fb;
+            border-radius: 6px;
+            white-space: normal;
+        }
+
+        @media (max-width: 900px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 18px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+        <h2>IT Service Management</h2>
+        <a href="/admin-dashboard" class="active">Dashboard</a>
+        <a href="#tickets">Manage Tickets</a>
+        <a href="#employees">Employees</a>
+        <a href="#analytics">Analytics</a>
+        <a href="/">Logout</a>
+    </aside>
+
+    <main class="main">
+
+        <div class="topbar">
+            <h1>Admin Dashboard</h1>
+            <div class="admin-label">Administrator</div>
+        </div>
+
+        <div class="cards">
+            <div class="card">
+                <p>Total Tickets</p>
+                <h2 id="totalTickets">Loading...</h2>
+            </div>
+
+            <div class="card">
+                <p>Open Tickets</p>
+                <h2 id="openTickets">Loading...</h2>
+            </div>
+
+            <div class="card">
+                <p>In Progress</p>
+                <h2 id="progressTickets">Loading...</h2>
+            </div>
+
+            <div class="card">
+                <p>Resolved Tickets</p>
+                <h2 id="resolvedTickets">Loading...</h2>
+            </div>
+        </div>
+
+        <section class="section" id="tickets">
+            <h2>Ticket Management</h2>
+
+            <p id="ticketMessage" class="message"></p>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Assign Employee</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="ticketTable">
+                        <tr>
+                            <td colspan="7" class="empty">Loading tickets...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="section" id="employees">
+            <h2>Employee Management</h2>
+            <div id="employeeList" class="empty">
+                Loading employees...
+            </div>
+        </section>
+
+        <section class="section" id="analytics">
+            <h2>Ticket Analytics</h2>
+            <div id="analyticsInfo" class="empty">
+                Loading analytics...
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+
+        let employees = [];
+
+        async function loadDashboard() {
+            try {
+                const response = await fetch("/api/admin/dashboard", {
+                    credentials: "same-origin"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Dashboard API failed: " + response.status);
+                }
+
+                const data = await response.json();
+
+                document.getElementById("totalTickets").textContent =
+                    data.total_tickets;
+
+                document.getElementById("openTickets").textContent =
+                    data.open_tickets;
+
+                document.getElementById("progressTickets").textContent =
+                    data.in_progress_tickets;
+
+                document.getElementById("resolvedTickets").textContent =
+                    data.resolved_tickets;
+
+                document.getElementById("analyticsInfo").textContent =
+                    "Overdue Tickets: " + data.overdue_tickets;
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById("totalTickets").textContent = "Error";
+                document.getElementById("openTickets").textContent = "Error";
+                document.getElementById("progressTickets").textContent = "Error";
+                document.getElementById("resolvedTickets").textContent = "Error";
+                document.getElementById("analyticsInfo").textContent =
+                    "Unable to load analytics.";
+            }
+        }
+
+
+        async function loadEmployees() {
+            try {
+                const response = await fetch("/api/admin/employees", {
+                    credentials: "same-origin"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Employee API failed: " + response.status);
+                }
+
+                employees = await response.json();
+
+                const employeeList = document.getElementById("employeeList");
+
+                if (employees.length === 0) {
+                    employeeList.textContent = "No employees found.";
+                    return;
+                }
+
+                employeeList.innerHTML = "";
+
+                const list = document.createElement("div");
+
+                employees.forEach(employee => {
+                    const item = document.createElement("p");
+                    item.textContent =
+                        employee.username + " | " +
+                        employee.email + " | Employee ID: " +
+                        employee.id;
+
+                    item.style.padding = "10px";
+                    list.appendChild(item);
+                });
+
+                employeeList.appendChild(list);
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById("employeeList").textContent =
+                    "Unable to load employees.";
+            }
+        }
+
+
+        async function loadTickets() {
+            const table = document.getElementById("ticketTable");
+
+            try {
+                const response = await fetch("/api/tickets", {
+                    credentials: "same-origin"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Ticket API failed: " + response.status);
+                }
+
+                const tickets = await response.json();
+
+                table.innerHTML = "";
+
+                if (tickets.length === 0) {
+                    table.innerHTML =
+                        '<tr><td colspan="7" class="empty">No tickets found.</td></tr>';
+                    return;
+                }
+
+                tickets.forEach(ticket => {
+                    const row = document.createElement("tr");
+
+                    row.appendChild(createCell(ticket.id));
+                    row.appendChild(createCell(ticket.title));
+                    row.appendChild(createCell(ticket.category));
+
+                    const priorityCell = document.createElement("td");
+                    const prioritySelect = createSelect(
+                        ["Critical", "High", "Medium", "Low"],
+                        ticket.priority
+                    );
+                    priorityCell.appendChild(prioritySelect);
+                    row.appendChild(priorityCell);
+
+                    const statusCell = document.createElement("td");
+                    const statusSelect = createSelect(
+                        ["Open", "In Progress", "Resolved", "Closed"],
+                        ticket.status
+                    );
+                    statusCell.appendChild(statusSelect);
+                    row.appendChild(statusCell);
+
+                    const employeeCell = document.createElement("td");
+
+                    const employeeSelect = document.createElement("select");
+
+                    const unassignedOption = document.createElement("option");
+                    unassignedOption.value = "";
+                    unassignedOption.textContent = "Not Assigned";
+                    employeeSelect.appendChild(unassignedOption);
+
+                    employees.forEach(employee => {
+                        const option = document.createElement("option");
+                        option.value = employee.id;
+                        option.textContent =
+                            employee.username + " (ID: " + employee.id + ")";
+
+                        employeeSelect.appendChild(option);
+                    });
+
+                    employeeSelect.value = ticket.assigned_to || "";
+                    employeeCell.appendChild(employeeSelect);
+                    row.appendChild(employeeCell);
+
+                    const actionCell = document.createElement("td");
+
+                    const saveButton = document.createElement("button");
+                    saveButton.textContent = "Save";
+
+                    saveButton.addEventListener("click", () => {
+                        updateTicket(
+                            ticket.id,
+                            prioritySelect.value,
+                            statusSelect.value,
+                            employeeSelect.value
+                        );
+                    });
+
+                    const historyButton = document.createElement("button");
+                    historyButton.textContent = "History";
+                    historyButton.className = "history-btn";
+
+                    historyButton.addEventListener("click", () => {
+                        loadHistory(ticket.id, row);
+                    });
+
+                    actionCell.appendChild(saveButton);
+                    actionCell.appendChild(historyButton);
+                    row.appendChild(actionCell);
+
+                    table.appendChild(row);
+                });
+
+            } catch (error) {
+                console.error(error);
+                table.innerHTML =
+                    '<tr><td colspan="7" class="empty error">Unable to load tickets.</td></tr>';
+            }
+        }
+
+
+        function createCell(value) {
+            const cell = document.createElement("td");
+            cell.textContent = value ?? "-";
+            return cell;
+        }
+
+
+        function createSelect(options, selectedValue) {
+            const select = document.createElement("select");
+
+            options.forEach(value => {
+                const option = document.createElement("option");
+                option.value = value;
+                option.textContent = value;
+
+                if (value === selectedValue) {
+                    option.selected = true;
+                }
+
+                select.appendChild(option);
+            });
+
+            return select;
+        }
+
+
+        async function updateTicket(id, priority, status, assignedTo) {
+            const message = document.getElementById("ticketMessage");
+
+            try {
+                const payload = {
+                    priority: priority,
+                    status: status
+                };
+
+                if (assignedTo !== "") {
+                    payload.assigned_to = Number(assignedTo);
+                }
+
+                const response = await fetch("/api/tickets/" + id, {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    credentials: "same-origin",
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || "Update failed");
+                }
+
+                message.className = "message";
+                message.style.color = "green";
+                message.textContent =
+                    "Ticket #" + id + " updated successfully!";
+
+                await loadDashboard();
+                await loadTickets();
+
+            } catch (error) {
+                message.className = "message error";
+                message.textContent = error.message;
+            }
+        }
+
+
+        async function loadHistory(id, row) {
+            try {
+                const response = await fetch(
+                    "/api/tickets/" + id + "/history",
+                    { credentials: "same-origin" }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Unable to load ticket history");
+                }
+
+                const history = await response.json();
+
+                const existing = row.nextElementSibling;
+
+                if (existing && existing.dataset.historyFor === String(id)) {
+                    existing.remove();
+                    return;
+                }
+
+                const historyRow = document.createElement("tr");
+                historyRow.dataset.historyFor = String(id);
+
+                const cell = document.createElement("td");
+                cell.colSpan = 7;
+
+                const box = document.createElement("div");
+                box.className = "history-box";
+
+                const heading = document.createElement("strong");
+                heading.textContent = "Ticket #" + id + " History";
+                box.appendChild(heading);
+
+                if (history.length === 0) {
+                    const p = document.createElement("p");
+                    p.textContent = "No history available.";
+                    box.appendChild(p);
+                }
+
+                history.forEach(item => {
+                    const p = document.createElement("p");
+                    p.textContent =
+                        item.action + " | " +
+                        (item.old_value || "-") + " → " +
+                        (item.new_value || "-") + " | " +
+                        item.changed_at;
+
+                    box.appendChild(p);
+                });
+
+                cell.appendChild(box);
+                historyRow.appendChild(cell);
+
+                row.after(historyRow);
+
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+
+        async function initializeDashboard() {
+            await loadEmployees();
+            await Promise.all([
+                loadDashboard(),
+                loadTickets()
+            ]);
+        }
+
+        initializeDashboard();
+
+    </script>
+
+</body>
+</html>

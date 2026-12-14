@@ -1,0 +1,513 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6fb;
+            color: #26334d;
+        }
+
+        header {
+            background: #202d50;
+            color: white;
+            padding: 22px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+            background: #3c50a5;
+            padding: 10px 16px;
+            border-radius: 6px;
+        }
+
+        main {
+            padding: 30px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .card, .section {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+        }
+
+        .card p {
+            color: #777;
+            margin-bottom: 12px;
+        }
+
+        .card h2 {
+            color: #3448c5;
+            font-size: 28px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section h2 {
+            margin-bottom: 18px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        th {
+            background: #f4f6fb;
+            color: #3448c5;
+        }
+
+        select {
+            padding: 7px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 8px 12px;
+            border: none;
+            background: #3448c5;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 2px;
+        }
+
+        button:hover {
+            background: #25369e;
+        }
+
+        .history {
+            background: #596579;
+        }
+
+        .message {
+            margin-bottom: 15px;
+        }
+
+        .history-box {
+            background: #f4f6fb;
+            padding: 15px;
+            border-radius: 6px;
+        }
+
+        .history-box p {
+            margin-top: 8px;
+        }
+
+        @media(max-width: 800px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 500px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            main {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Employee Dashboard</h2>
+    <a href="/">Login Page</a>
+</header>
+
+<main>
+
+    <h1>Welcome, Employee!</h1>
+    <p>Track and manage your IT support tickets.</p>
+
+    <div class="cards">
+        <div class="card">
+            <p>My Total Tickets</p>
+            <h2 id="total">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Open Tickets</p>
+            <h2 id="open">0</h2>
+        </div>
+
+        <div class="card">
+            <p>In Progress</p>
+            <h2 id="progress">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Resolved Tickets</p>
+            <h2 id="resolved">0</h2>
+        </div>
+    </div>
+
+    <section class="section">
+        <h2>Create New Ticket</h2>
+
+        <form id="ticketForm">
+            <p>Ticket Title</p>
+            <input id="title" type="text" required
+                placeholder="Enter ticket title"
+                style="padding:10px;width:100%;margin:8px 0 15px;">
+
+            <p>Description</p>
+            <textarea id="description" required
+                placeholder="Describe your problem"
+                style="padding:10px;width:100%;height:100px;margin:8px 0 15px;"></textarea>
+
+            <p>Priority</p>
+            <select id="priority" style="margin:8px 0 15px;">
+                <option>Low</option>
+                <option>Medium</option>
+                <option>High</option>
+                <option>Critical</option>
+            </select>
+
+            <br>
+            <button type="submit">Create Ticket</button>
+        </form>
+
+        <p id="createMessage" class="message"></p>
+    </section>
+
+    <section class="section">
+        <h2>My Tickets</h2>
+        <p id="ticketMessage" class="message"></p>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="ticketTable">
+                    <tr>
+                        <td colspan="6">Loading tickets...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script>
+
+async function loadDashboard() {
+    try {
+        const response = await fetch("/api/employee/dashboard", {
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to load dashboard");
+        }
+
+        const data = await response.json();
+        const stats = data.statistics;
+
+        document.getElementById("total").textContent =
+            stats.total_tickets;
+
+        document.getElementById("open").textContent =
+            stats.open_tickets;
+
+        document.getElementById("progress").textContent =
+            stats.in_progress_tickets;
+
+        document.getElementById("resolved").textContent =
+            stats.resolved_tickets;
+
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+
+async function loadTickets() {
+    const table = document.getElementById("ticketTable");
+
+    try {
+        const response = await fetch("/api/tickets", {
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to load tickets");
+        }
+
+        const tickets = await response.json();
+
+        table.innerHTML = "";
+
+        if (tickets.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 6;
+            cell.textContent = "No tickets found.";
+            row.appendChild(cell);
+            table.appendChild(row);
+            return;
+        }
+
+        tickets.forEach(ticket => {
+            const row = document.createElement("tr");
+
+            function addCell(value) {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "-";
+                row.appendChild(cell);
+            }
+
+            addCell(ticket.id);
+            addCell(ticket.title);
+            addCell(ticket.category);
+            addCell(ticket.priority);
+
+            const statusCell = document.createElement("td");
+            const statusSelect = document.createElement("select");
+
+            ["Open", "In Progress", "Resolved", "Closed"].forEach(status => {
+                const option = document.createElement("option");
+                option.value = status;
+                option.textContent = status;
+                statusSelect.appendChild(option);
+            });
+
+            statusSelect.value = ticket.status;
+            statusCell.appendChild(statusSelect);
+            row.appendChild(statusCell);
+
+            const actionCell = document.createElement("td");
+
+            const saveButton = document.createElement("button");
+            saveButton.textContent = "Update Status";
+
+            saveButton.addEventListener("click", async () => {
+                await updateStatus(ticket.id, statusSelect.value);
+            });
+
+            const historyButton = document.createElement("button");
+            historyButton.textContent = "History";
+            historyButton.className = "history";
+
+            historyButton.addEventListener("click", () => {
+                loadHistory(ticket.id, row);
+            });
+
+            actionCell.appendChild(saveButton);
+            actionCell.appendChild(historyButton);
+            row.appendChild(actionCell);
+
+            table.appendChild(row);
+        });
+
+    } catch (error) {
+        console.error(error);
+        table.textContent = "Unable to load tickets.";
+    }
+}
+
+
+async function updateStatus(id, status) {
+    const message = document.getElementById("ticketMessage");
+
+    try {
+        const response = await fetch("/api/tickets/" + id, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "same-origin",
+            body: JSON.stringify({
+                status: status
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Update failed");
+        }
+
+        message.style.color = "green";
+        message.textContent = "Ticket #" + id + " updated successfully!";
+
+        await loadDashboard();
+        await loadTickets();
+
+    } catch (error) {
+        message.style.color = "red";
+        message.textContent = error.message;
+    }
+}
+
+
+async function loadHistory(id, row) {
+    try {
+        const response = await fetch(
+            "/api/tickets/" + id + "/history",
+            { credentials: "same-origin" }
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to load history");
+        }
+
+        const history = await response.json();
+
+        const existing = row.nextElementSibling;
+
+        if (existing && existing.dataset.historyFor === String(id)) {
+            existing.remove();
+            return;
+        }
+
+        const historyRow = document.createElement("tr");
+        historyRow.dataset.historyFor = String(id);
+
+        const cell = document.createElement("td");
+        cell.colSpan = 6;
+
+        const box = document.createElement("div");
+        box.className = "history-box";
+
+        const heading = document.createElement("strong");
+        heading.textContent = "Ticket #" + id + " History";
+        box.appendChild(heading);
+
+        if (history.length === 0) {
+            const p = document.createElement("p");
+            p.textContent = "No history available.";
+            box.appendChild(p);
+        }
+
+        history.forEach(item => {
+            const p = document.createElement("p");
+
+            p.textContent =
+                item.action + " | " +
+                (item.old_value || "-") + " → " +
+                (item.new_value || "-") + " | " +
+                item.changed_at;
+
+            box.appendChild(p);
+        });
+
+        cell.appendChild(box);
+        historyRow.appendChild(cell);
+        row.after(historyRow);
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+
+document.getElementById("ticketForm").addEventListener(
+    "submit",
+    async function(event) {
+
+        event.preventDefault();
+
+        const message = document.getElementById("createMessage");
+
+        try {
+            const response = await fetch("/api/tickets", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "same-origin",
+                body: JSON.stringify({
+                    title: document.getElementById("title").value,
+                    description: document.getElementById("description").value,
+                    priority: document.getElementById("priority").value
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Ticket creation failed");
+            }
+
+            message.style.color = "green";
+            message.textContent =
+                "Ticket created successfully! Ticket ID: " + data.ticket_id;
+
+            document.getElementById("ticketForm").reset();
+
+            await loadDashboard();
+            await loadTickets();
+
+        } catch (error) {
+            message.style.color = "red";
+            message.textContent = error.message;
+        }
+    }
+);
+
+
+async function initialize() {
+    await Promise.all([
+        loadDashboard(),
+        loadTickets()
+    ]);
+}
+
+initialize();
+
+</script>
+
+</body>
+</html>
